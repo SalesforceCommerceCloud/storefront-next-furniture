@@ -81,4 +81,14 @@ describe('ConfigurationSummary', () => {
         render(<ConfigurationSummary />);
         expect(document.querySelector('[data-slot="configuration-total"]')?.textContent).toMatch(/1,899/);
     });
+
+    test('hides the total instead of showing $0 when no price is known', () => {
+        mockView = {
+            product: { ...configurableProduct, contextDegraded: true },
+            currentVariant: { variationValues: { size: 'loveseat', fabric: 'slate-linen' } },
+        };
+        render(<ConfigurationSummary />);
+        expect(document.querySelector('[data-slot="configuration-summary"]')).toBeInTheDocument();
+        expect(document.querySelector('[data-slot="configuration-total"]')).not.toBeInTheDocument();
+    });
 });

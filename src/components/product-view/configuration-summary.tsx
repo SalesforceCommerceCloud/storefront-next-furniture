@@ -34,7 +34,8 @@ export default function ConfigurationSummary() {
     // Only show when a full variant is selected.
     if (!currentVariant) return null;
 
-    const price = currentVariant.price ?? product.price ?? 0;
+    // No price (for example while store context is degraded) hides the total; never show a fabricated $0.
+    const price = currentVariant.price ?? product.price;
     const currency = product.currency ?? 'USD';
 
     // Collect the selected variation values to display in the summary.
@@ -65,10 +66,12 @@ export default function ConfigurationSummary() {
                     </div>
                 ))}
             </div>
-            <div className="flex justify-between font-semibold pt-2 border-t">
-                <span>{t('total')}:</span>
-                <span data-slot="configuration-total">{formatCurrency(price, locale, currency)}</span>
-            </div>
+            {price != null && (
+                <div className="flex justify-between font-semibold pt-2 border-t">
+                    <span>{t('total')}:</span>
+                    <span data-slot="configuration-total">{formatCurrency(price, locale, currency)}</span>
+                </div>
+            )}
         </Card>
     );
 }
