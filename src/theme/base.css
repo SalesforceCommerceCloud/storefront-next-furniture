@@ -34,13 +34,13 @@
        Use `stable` (not `both-edges`) — both-edges leaves a blank strip on the
        non-scrollbar side that reads as a site-wide left margin. */
     html {
-        scroll-padding-top: var(--header-height, 145px);
+        scroll-padding-top: calc(var(--header-height, 145px) + var(--agent-banner-height, 0px));
         scrollbar-gutter: stable;
     }
 
     @media (min-width: 64rem) {
         html {
-            scroll-padding-top: var(--header-height, 105px);
+            scroll-padding-top: calc(var(--header-height, 105px) + var(--agent-banner-height, 0px));
         }
     }
 
