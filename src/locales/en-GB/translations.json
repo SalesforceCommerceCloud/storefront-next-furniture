@@ -1605,6 +1605,12 @@
                 }
             }
         },
+        "promotedBrand": {
+            "promoted": "Promoted",
+            "shelfLabel": "{{brand}} products",
+            "viewAll": "View all",
+            "loadingLabel": "Loading promoted brand"
+        },
         "shopByRoom": {
             "title": "Shop by room",
             "subtitle": "Start with the space, then find the pieces that belong there.",
