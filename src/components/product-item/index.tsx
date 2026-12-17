@@ -15,7 +15,7 @@
  */
 
 // React
-import { useMemo, type ReactElement, type ReactNode } from 'react';
+import { useMemo, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 
 // React Router
 import { Link } from '@/components/link';
@@ -280,6 +280,8 @@ export function ProductItemPromotions({
  */
 interface ProductItemProps {
     productItem: EnrichedProductItem | undefined;
+    /** Product heading level for the caller's hierarchy; defaults to h2. */
+    headingLevel?: ComponentProps<typeof ProductItemVariantName>['headingLevel'];
     displayVariant?: 'default' | 'summary';
     promotions?: Record<string, ShopperPromotions.schemas['Promotion']>;
     primaryAction?: (productItem: EnrichedProductItem) => ReactElement | undefined;
@@ -287,6 +289,8 @@ interface ProductItemProps {
     deliveryActions?: (productItem: EnrichedProductItem) => ReactElement | undefined;
     /** Pre-rendered extra content at the end of the cart line right column (e.g. gift checkbox) */
     lineItemExtra?: ReactNode;
+    /** Optional leading control for selection. */
+    lineItemLeading?: ReactNode;
     bonusDiscountLineItems?: ShopperBasketsV2.schemas['BonusDiscountLineItem'][];
     maxBonusQuantity?: number;
     // @sfdc-extension-block-start SFDC_EXT_BOPIS
@@ -315,6 +319,7 @@ interface ProductItemProps {
  */
 function ProductItem({
     productItem,
+    headingLevel,
     displayVariant = 'default',
     promotions,
     primaryAction,
@@ -323,6 +328,7 @@ function ProductItem({
     bonusDiscountLineItems,
     maxBonusQuantity,
     lineItemExtra,
+    lineItemLeading,
     // @sfdc-extension-line SFDC_EXT_BOPIS
     isPickup = false,
 }: ProductItemProps): ReactElement {
@@ -392,7 +398,7 @@ function ProductItem({
                     <ProductItemVariantImage productItem={productItem} className="w-16" />
                 </div>
                 <div className="flex-1 space-y-1 min-w-0">
-                    <ProductItemVariantName productItem={productItem} />
+                    <ProductItemVariantName productItem={productItem} headingLevel={headingLevel} />
                     {productItem.bundledProducts && productItem.bundledProducts.length > 0 && (
                         <BundledProductItems bundledProducts={productItem.bundledProducts} />
                     )}
@@ -426,7 +432,13 @@ function ProductItem({
         <div className="relative" data-testid={`sf-product-item-${productItem?.productId || productItem?.id}`}>
             <div className="bg-card text-card-foreground border-0 ">
                 <div className="px-3 py-4 md:px-6 md:py-7 relative overflow-hidden">
-                    <div className="grid md:grid-cols-[140px_1fr] grid-cols-[72px_1fr] gap-5 min-w-0">
+                    <div
+                        className={cn(
+                            lineItemLeading
+                                ? 'grid gap-5 min-w-0 grid-cols-[auto_72px_1fr] md:grid-cols-[auto_140px_1fr]'
+                                : 'grid md:grid-cols-[140px_1fr] grid-cols-[72px_1fr] gap-5 min-w-0'
+                        )}>
+                        {lineItemLeading && <div className="pt-1">{lineItemLeading}</div>}
                         <div className="flex-shrink-0 flex items-start justify-center">
                             {/* Product Image */}
                             <ProductItemVariantImage productItem={productItem} className="md:w-32 w-16" />
@@ -439,6 +451,7 @@ function ProductItem({
                                     <div className="md:hidden float-right ml-2">{deliveryActions?.(productItem)}</div>
                                     <ProductItemVariantName
                                         productItem={productItem}
+                                        headingLevel={headingLevel}
                                         showBonusBadge={showLineItemBonusBadge}
                                     />
                                     {fabricFamily && (
