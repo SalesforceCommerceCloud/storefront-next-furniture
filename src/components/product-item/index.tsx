@@ -54,6 +54,7 @@ import { getEffectiveStockLevel } from '@/lib/product/inventory-utils';
 import { cn } from '@/lib/utils';
 import { toImageUrl } from '@/lib/images/dynamic-image';
 import { useTranslation } from 'react-i18next';
+import { useCartFulfillmentTranslation } from '@/lib/cart/use-cart-fulfillment-translation';
 import { UITarget } from '@/targets/ui-target';
 
 /**
@@ -279,6 +280,8 @@ export function ProductItemPromotions({
  * @property {ReactNode} [lineItemExtra] - Optional pre-rendered content for the end of the cart line right column (e.g. gift checkbox)
  */
 interface ProductItemProps {
+    /** Whether this cart line is confirmed unavailable. */
+    unavailable?: boolean;
     productItem: EnrichedProductItem | undefined;
     /** Product heading level for the caller's hierarchy; defaults to h2. */
     headingLevel?: ComponentProps<typeof ProductItemVariantName>['headingLevel'];
@@ -319,6 +322,7 @@ interface ProductItemProps {
  */
 function ProductItem({
     productItem,
+    unavailable = false,
     headingLevel,
     displayVariant = 'default',
     promotions,
@@ -337,6 +341,7 @@ function ProductItem({
     // Get currency from context (automatically derived from locale)
     const { currency } = useSite();
     const { t, i18n } = useTranslation();
+    const tFulfillment = useCartFulfillmentTranslation();
     const config = useConfig();
     const showLineItemDescription = config.pages.cart?.showLineItemDescription ?? false;
     // Per-vertical line-item display flags (default variant only). Resolved via the
@@ -430,7 +435,12 @@ function ProductItem({
     // Default variant - full product item with card styling
     return (
         <div className="relative" data-testid={`sf-product-item-${productItem?.productId || productItem?.id}`}>
-            <div className="bg-card text-card-foreground border-0 ">
+            <div
+                className={
+                    unavailable
+                        ? cn('bg-card text-card-foreground border-0', 'bg-transparent')
+                        : 'bg-card text-card-foreground border-0 '
+                }>
                 <div className="px-3 py-4 md:px-6 md:py-7 relative overflow-hidden">
                     <div
                         className={cn(
@@ -448,7 +458,11 @@ function ProductItem({
                         <div className="flex-1 space-y-3 min-w-0">
                             <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-2 md:gap-x-6 md:gap-y-1 min-w-0">
                                 <div className="min-w-0">
-                                    <div className="md:hidden float-right ml-2">{deliveryActions?.(productItem)}</div>
+                                    {!unavailable && (
+                                        <div className="md:hidden float-right ml-2">
+                                            {deliveryActions?.(productItem)}
+                                        </div>
+                                    )}
                                     <ProductItemVariantName
                                         productItem={productItem}
                                         headingLevel={headingLevel}
@@ -488,6 +502,11 @@ function ProductItem({
                                         />
                                     ) : null}
 
+                                    {unavailable && (
+                                        <p className="mt-2 text-sm font-semibold text-warning">
+                                            {tFulfillment('unavailable.itemUnavailable')}
+                                        </p>
+                                    )}
                                     {!isAutoBonusProduct && secondaryActions && (
                                         <div className="mt-2">{secondaryActions(productItem)}</div>
                                     )}
@@ -495,9 +514,11 @@ function ProductItem({
                                     <UITarget targetId="sfcc.cart.tax.lineItemMessage" />
                                 </div>
                                 <div className="flex min-w-0 flex-shrink-0 flex-col items-end gap-2 md:gap-4 md:row-span-2">
-                                    <div className="hidden w-full shrink-0 justify-end md:flex">
-                                        {deliveryActions?.(productItem)}
-                                    </div>
+                                    {!unavailable && (
+                                        <div className="hidden w-full shrink-0 justify-end md:flex">
+                                            {deliveryActions?.(productItem)}
+                                        </div>
+                                    )}
 
                                     <div className="flex w-full max-w-full shrink-0 flex-col items-end gap-2 md:gap-3">
                                         <div className="text-right" data-testid="desktop-product-price">
@@ -546,7 +567,9 @@ function ProductItem({
                                         )}
                                     </div>
 
-                                    <div className="flex shrink-0 justify-end">
+                                    <div
+                                        className={cn('flex shrink-0 justify-end', unavailable && 'hidden')}
+                                        hidden={unavailable}>
                                         <CartQuantityPicker
                                             value={String(productItem.quantity)}
                                             itemId={productItem.itemId || ''}
@@ -568,7 +591,7 @@ function ProductItem({
                                         </div>
                                     )}
                                 </div>
-                                {!isAutoBonusProduct && primaryAction && (
+                                {!unavailable && !isAutoBonusProduct && primaryAction && (
                                     <div className="min-w-0 md:col-start-1 md:row-start-2">
                                         <div data-testid="mobile-primary-action">{primaryAction(productItem)}</div>
                                     </div>
@@ -576,7 +599,7 @@ function ProductItem({
                             </div>
 
                             {/* Inventory Message */}
-                            {Boolean(productItem?.showInventoryMessage) && inventoryMessage && (
+                            {!unavailable && Boolean(productItem?.showInventoryMessage) && inventoryMessage && (
                                 <div className="text-destructive font-semibold text-sm break-words">
                                     {inventoryMessage}
                                 </div>

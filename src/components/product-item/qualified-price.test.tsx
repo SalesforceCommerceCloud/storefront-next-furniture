@@ -22,9 +22,10 @@ import { SiteProvider } from '@salesforce/storefront-next-runtime/site-context';
 import { getTranslation } from '@salesforce/storefront-next-runtime/i18n';
 import { mockConfig, mockLocale, mockSiteObject } from '@/test-utils/config';
 import type { EnrichedProductItem } from '@/lib/product/product-utils';
+import cartFulfillmentENGB from '@/lib/cart/locales/en-GB.json';
 import ProductItem from './index';
 
-function renderLine(amounts: Partial<EnrichedProductItem>) {
+function renderLine(amounts: Partial<EnrichedProductItem>, unavailable = false) {
     const element: ReactNode = (
         <ConfigProvider config={mockConfig}>
             <SiteProvider
@@ -33,6 +34,9 @@ function renderLine(amounts: Partial<EnrichedProductItem>) {
                 language={mockSiteObject.defaultLocale}
                 currency={mockSiteObject.defaultCurrency}>
                 <ProductItem
+                    unavailable={unavailable}
+                    deliveryActions={() => <button>Change delivery</button>}
+                    primaryAction={() => <button>Change item</button>}
                     productItem={{ itemId: 'line', productId: 'sofa', productName: 'Sofa', quantity: 2, ...amounts }}
                 />
             </SiteProvider>
@@ -71,5 +75,16 @@ describe('Furniture calculated prices', () => {
         expect(screen.getByTestId('desktop-product-price')).toHaveTextContent('£20.00');
         expect(screen.getByText('£10.00 each')).toBeInTheDocument();
         expect(screen.queryByText(getTranslation().t('miniCart:free'))).not.toBeInTheDocument();
+    });
+});
+
+describe('Furniture unavailable cart lines', () => {
+    it('shows the unavailable message and hides quantity and fulfillment controls', () => {
+        renderLine({ basePrice: 10 }, true);
+        expect(screen.getByText(cartFulfillmentENGB.unavailable.itemUnavailable)).toBeVisible();
+        expect(screen.getByTestId('sf-product-item-sofa').firstElementChild).toHaveClass('bg-transparent');
+        expect(screen.queryByRole('button', { name: 'Change delivery' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Change item' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
     });
 });
