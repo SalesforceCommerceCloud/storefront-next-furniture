@@ -1888,7 +1888,7 @@ PUBLIC__app__engagement__analytics__trackingConsent__position="bottom-center"
 
 ### engagement.analytics.pageViewsBlocklist
 
-Type: `string[]` | Default: `['/action', '/callback', '/oauth2', '/resource', '/search', '/category', '/product', '/checkout']`
+Type: `string[]` | Default: `['/action', '/oauth2', '/resource', '/search', '/category', '/c', '/product', '/p', '/checkout']`
 
 Array of path patterns where automatic page view events shouldn't be sent. These paths either use custom events or aren't actual pages.
 
@@ -1899,7 +1899,7 @@ PUBLIC__app__engagement__analytics__pageViewsBlocklist='["/action","/api"]'
 ```
 
 Note:
-Paths like `/search`, `/category`, `/product`, and `/checkout` use specialized events (viewSearch, viewCategory, viewProduct, beginCheckout). Paths like `/action` are server actions, not pages. Paths like `/callback` and `/oauth2` are authentication flows.
+Search, category, product, and checkout paths (including the default SEO routes `/c` and `/p`) use specialized events (`view_search`, `view_category`, `view_product`, and `checkout_start` for Einstein). `/action` and `/resource` aren't pages, and `/oauth2` is an authentication flow. To send vendor page views on blocked routes, see [Page views](./README-ADAPTER-PATTERN-GUIDE.md#page-views).
 
 ---
 
@@ -2189,3 +2189,13 @@ PUBLIC__app__global__productListing__enableQuickView=false
 
 - [Configuration Guide](./README-CONFIG.md) - Detailed guide on using the configuration system
 - [Environment Variables in MRT](https://developer.salesforce.com/docs/commerce/pwa-kit-managed-runtime/guide/environment-variables.html) - Managed Runtime environment configuration
+
+### Page Meta Tags
+
+| Setting | Default | Behavior |
+|---|---|---|
+| `features.pageMetaTags.enabled` | `true` | Fetch resolved merchant metadata on supported pages. |
+| `features.pageMetaTags.timeoutMs` | `1500` | Positive integer network timeout, capped by the existing request deadline. Invalid values use 1500. |
+| `features.pageMetaTags.pageDesignerContentIds` | `{}` | Verified Page Designer page ID to backing content ID mappings. Unmapped pages retain defaults/page-type metadata. |
+
+See [Merchant Page Meta Tags](./README-SEO.md#merchant-page-meta-tags) for coverage and prerequisites.

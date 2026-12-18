@@ -167,8 +167,6 @@ const loaderData: HomePageData = {
     products: Promise.resolve(searchResult),
     categories: Promise.resolve(categories),
     rootCategoryId: 'root',
-    pageUrl: 'https://example.com/global/en-GB/',
-    ogImageUrl: 'https://example.com/images/hero-01.webp',
 };
 
 describe('Furniture home page', () => {

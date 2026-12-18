@@ -34,8 +34,11 @@ import { RegionDefinition } from '@/lib/decorators/region-definition';
 import { fetchPageWithComponentData } from '@/lib/page-designer/page-loader.server';
 import { getLogger } from '@/lib/logger.server';
 import HeroCarousel, { type HeroSlide } from '@/components/hero-carousel';
-import { SeoMeta } from '@/components/seo-meta';
-import { buildCanonicalUrl } from '@/utils/canonical-url';
+import { buildSeoPageUrl } from '@/lib/seo/page-url.server';
+import { getTranslation } from '@salesforce/storefront-next-runtime/i18n';
+import { loadPageSeo } from '@/lib/seo/page-meta-tags.server';
+import { buildPageSeoMeta, type PageSeoData } from '@/lib/seo/page-meta-tags';
+
 import { useTranslation } from 'react-i18next';
 import type { NormalizedApiError } from '@/lib/api/normalized-api-error';
 import { createCategoryUrlFromLegacyPath } from '@/route-paths';
@@ -180,11 +183,10 @@ export type HomePageData = {
     products: Promise<ShopperSearch.schemas['ProductSearchResult']>;
     categories: Promise<ShopperProducts.schemas['Category'][]>;
     rootCategoryId: string;
-    pageUrl: string;
-    ogImageUrl: string;
+    pageSeo?: PageSeoData;
 };
 
-export function loader(args: Route.LoaderArgs): HomePageData {
+export async function loader(args: Route.LoaderArgs): Promise<HomePageData> {
     const logger = getLogger(args.context);
     logger.debug('FurnitureHomePage: loader starting');
 
@@ -206,18 +208,33 @@ export function loader(args: Route.LoaderArgs): HomePageData {
     const currency = (args.context.get(siteContext) as SiteContext).currency;
     const rootCategoryId = config.pages.navigation.rootCategoryId;
 
+    const page = fetchPageWithComponentData(args, { pageId: 'homepage' });
+    const products = fetchCarouselProducts(args.context, {
+        categoryId: rootCategoryId,
+        limit: config.pages.home.featuredProductsCount,
+        currency: currency ?? undefined,
+    });
+    const categories = fetchCategories(args.context, rootCategoryId, 1);
+    void Promise.allSettled([products, categories]);
+    const pageUrl = buildSeoPageUrl(args.context, requestUrl);
+    const ogImageUrl = new URL(hero01, requestUrl.origin).href;
+    const { t } = getTranslation(args.context);
+    const pageSeo = await loadPageSeo(args.context, {
+        defaults: {
+            rawTitle: true,
+            title: t('home:meta.title'),
+            description: t('home:meta.description'),
+            openGraph: { type: 'website', url: pageUrl, image: ogImageUrl },
+        },
+        target: { scope: 'home' },
+        page,
+    });
     return {
-        page: fetchPageWithComponentData(args, { pageId: 'homepage' }),
-        // The grid renders a bounded assortment from this stable category search promise.
-        products: fetchCarouselProducts(args.context, {
-            categoryId: rootCategoryId,
-            limit: config.pages.home.featuredProductsCount,
-            currency: currency ?? undefined,
-        }),
-        categories: fetchCategories(args.context, rootCategoryId, 1),
+        pageSeo,
+        page,
+        products,
+        categories,
         rootCategoryId,
-        pageUrl: buildCanonicalUrl(requestUrl.origin, requestUrl.pathname, requestUrl.search),
-        ogImageUrl: new URL(hero01, requestUrl.origin).href,
     };
 }
 
@@ -287,12 +304,6 @@ export default function HomePage({ loaderData }: { loaderData: HomePageData }) {
     return (
         <div className="pb-16 -mt-8" data-slot="furniture-home">
             <h1 className="sr-only">{t('meta.title')}</h1>
-            <SeoMeta
-                rawTitle
-                title={t('meta.title')}
-                description={t('meta.description')}
-                openGraph={{ type: 'website', url: loaderData.pageUrl, image: loaderData.ogImageUrl }}
-            />
 
             <Region page={loaderData.page} regionId="headerbanner" />
 
@@ -407,3 +418,6 @@ export default function HomePage({ loaderData }: { loaderData: HomePageData }) {
         </div>
     );
 }
+
+export const meta: Route.MetaFunction = ({ matches, loaderData, error }) =>
+    buildPageSeoMeta(matches, loaderData?.pageSeo, error);
