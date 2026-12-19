@@ -75,7 +75,6 @@ test('recovers the current product after consent, deduplicates Strict Mode, and 
         page: Promise.resolve({ id: 'pdp', typeId: 'page', regions: [] }),
         pageKey: 'test-product-123',
         pageUrl: '/p/test-product-123',
-        productSchema: Promise.resolve(null),
         youMightAlsoLikeRecommendations: Promise.resolve({}),
         completeTheRoomRecommendations: Promise.resolve({}),
         bnplMessage: Promise.resolve({ paymentCount: 4, amountPerPayment: 0 }),
