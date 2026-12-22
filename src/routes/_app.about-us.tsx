@@ -29,7 +29,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import Contact from '@/components/contact';
 import { Region } from '@/components/region';
-import { SeoMeta } from '@/components/seo-meta';
 import { Typography } from '@/components/typography';
 import { PageType } from '@/lib/decorators/page-type';
 import { RegionDefinition } from '@/lib/decorators/region-definition';
@@ -37,7 +36,11 @@ import { getLogger } from '@/lib/logger.server';
 import { fetchPageWithComponentData, type PageWithComponentData } from '@/lib/page-designer/page-loader.server';
 import { createCategoryUrlFromLegacyPath } from '@/route-paths';
 import { useSeoUrlContext } from '@/hooks/use-seo-url-context';
-import { buildCanonicalUrl } from '@/utils/canonical-url';
+import { buildSeoPageUrl } from '@/lib/seo/page-url.server';
+import { getTranslation } from '@salesforce/storefront-next-runtime/i18n';
+import { loadPageSeo } from '@/lib/seo/page-meta-tags.server';
+import { buildPageSeoMeta, type PageSeoData } from '@/lib/seo/page-meta-tags';
+
 import { useTranslation } from 'react-i18next';
 import heroLivingRoom from '/images/hero-01.webp';
 import materialsImage from '/images/hero-02.webp';
@@ -81,6 +84,7 @@ export type AboutUsPageData = {
     page: PageWithComponentData | null;
     pageUrl: string;
     ogImageUrl: string;
+    pageSeo?: PageSeoData;
 };
 
 export async function loader(args: Route.LoaderArgs): Promise<AboutUsPageData> {
@@ -88,10 +92,24 @@ export async function loader(args: Route.LoaderArgs): Promise<AboutUsPageData> {
     logger.debug('FurnitureAboutUs: loader starting');
 
     const requestUrl = new URL(args.request.url);
+    const page = fetchPageWithComponentData(args, { pageId: 'aboutus' });
+    const pageUrl = buildSeoPageUrl(args.context, requestUrl);
+    const ogImageUrl = new URL(heroLivingRoom, requestUrl.origin).href;
+    const { t } = getTranslation(args.context);
+    const pageSeo = await loadPageSeo(args.context, {
+        defaults: {
+            title: t('furnitureAboutUs:meta.title'),
+            description: t('furnitureAboutUs:meta.description'),
+            openGraph: { type: 'article', url: pageUrl, image: ogImageUrl },
+        },
+
+        page,
+    });
     return {
-        page: await fetchPageWithComponentData(args, { pageId: 'aboutus' }),
-        pageUrl: buildCanonicalUrl(requestUrl.origin, requestUrl.pathname, requestUrl.search),
-        ogImageUrl: new URL(heroLivingRoom, requestUrl.origin).href,
+        pageSeo,
+        page: await page,
+        pageUrl,
+        ogImageUrl,
     };
 }
 
@@ -206,6 +224,9 @@ function ClosingInvitation({ t }: { t: TFunction<'furnitureAboutUs'> }) {
     );
 }
 
+export const meta: Route.MetaFunction = ({ matches, loaderData, error }) =>
+    buildPageSeoMeta(matches, loaderData?.pageSeo, error);
+
 /**
  * Furniture About Us uses static brand sections interspersed with independent
  * Page Designer slots. Empty slots deliberately render no storefront content.
@@ -215,12 +236,6 @@ export default function AboutUs({ loaderData }: { loaderData: AboutUsPageData })
 
     return (
         <div className="pb-16">
-            <SeoMeta
-                title={t('meta.title')}
-                description={t('meta.description')}
-                openGraph={{ type: 'article', url: loaderData.pageUrl, image: loaderData.ogImageUrl }}
-            />
-
             <div className="section-container py-8 md:py-12">
                 <Breadcrumb className="mb-5">
                     <BreadcrumbList>

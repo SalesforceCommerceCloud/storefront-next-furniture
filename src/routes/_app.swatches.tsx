@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { getSafeReturnUrl } from '@/lib/utils';
 import type { Route } from './+types/_app.swatches';
 import { redirect } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +44,7 @@ export async function loader({ request, context }: Route.LoaderArgs): Promise<Sw
     // Login gate: redirect to login if not a registered user
     const session = getAuth(context);
     if (session.userType !== 'registered' || !session.customerId) {
-        throw redirect(buildUrlFromContext(`${routes.login}?returnUrl=/swatches`, context));
+        throw redirect(getSafeReturnUrl(buildUrlFromContext(`${routes.login}?returnUrl=/swatches`, context)));
     }
 
     // Fetch swatch products from the fabric-swatches category (searchable but flagged c_hideFromSearchResults)

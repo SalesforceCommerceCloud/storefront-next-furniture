@@ -16,8 +16,24 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, test, vi } from 'vitest';
+import { createInstance } from 'i18next';
+import { getTranslation } from '@salesforce/storefront-next-runtime/i18n';
+import { appConfigContext } from '@salesforce/storefront-next-runtime/config';
 import type { ShopperExperience } from '@/scapi';
-import AboutUs, { type AboutUsPageData } from './_app.about-us';
+import { createTestContext } from '@/lib/test-utils';
+import { createLoaderArgs } from '@/lib/test-utils/loader-action-args';
+import { fetchPageWithComponentData } from '@/lib/page-designer/page-loader.server';
+import { getPageMetaTags } from '@/lib/api/shopper-seo.server';
+import { requestOriginMiddleware } from '@/middlewares/request-origin';
+import furnitureTranslations from '@/locales/en-US';
+import AboutUs, { type AboutUsPageData, loader } from './_app.about-us';
+
+vi.mock('@salesforce/storefront-next-runtime/i18n', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@salesforce/storefront-next-runtime/i18n')>()),
+    getTranslation: vi.fn(),
+}));
+vi.mock('@/lib/page-designer/page-loader.server', () => ({ fetchPageWithComponentData: vi.fn() }));
+vi.mock('@/lib/api/shopper-seo.server', () => ({ getPageMetaTags: vi.fn() }));
 
 vi.mock('@/hooks/use-seo-url-context', () => ({
     useSeoUrlContext: () => ({ siteId: 'RefArchGlobal' }),
@@ -83,6 +99,56 @@ const renderComponent = (page: AboutUsPageData['page'] = null) =>
     );
 
 describe('Furniture AboutUs', () => {
+    test.each([
+        'empty',
+        'unavailable',
+    ] as const)('uses Furniture fallback metadata when merchant metadata is %s', async (result) => {
+        const i18n = createInstance();
+        await i18n.init({ lng: 'en-US', resources: { 'en-US': furnitureTranslations } });
+        vi.mocked(getTranslation).mockReturnValue({ t: i18n.t } as ReturnType<typeof getTranslation>);
+        vi.mocked(fetchPageWithComponentData).mockResolvedValue({
+            id: 'aboutus',
+            typeId: 'aboutus',
+            regions: [],
+            componentData: {},
+        });
+        vi.mocked(getPageMetaTags).mockResolvedValue(
+            result === 'empty'
+                ? { status: 'success', result: { locale: 'en-US', data: [] } }
+                : { status: 'unavailable' }
+        );
+        const context = createTestContext();
+        const config = context.get(appConfigContext);
+        context.set(appConfigContext, {
+            ...config,
+            features: {
+                ...config.features,
+                pageMetaTags: {
+                    enabled: true,
+                    timeoutMs: 1500,
+                    pageDesignerContentIds: { aboutus: 'aboutus' },
+                },
+            },
+        });
+        const args = createLoaderArgs(
+            new Request('http://localhost/about-us', { headers: { host: 'localhost' } }),
+            context,
+            {
+                pattern: '/about-us',
+            }
+        );
+        await requestOriginMiddleware(args as never, () => Promise.resolve(new Response()));
+        const data = await loader(args as never);
+        expect(data.pageSeo?.meta).toEqual(
+            expect.arrayContaining([
+                { title: 'About Furniture | Furniture Next' },
+                { property: 'og:title', content: 'About Furniture' },
+                { name: 'description', content: 'Thoughtfully made furniture for rooms that welcome everyday life.' },
+            ])
+        );
+        expect(getPageMetaTags).toHaveBeenCalled();
+    });
+
     test('renders the static Furniture brand story and contact form when slots are empty', () => {
         renderComponent();
 
